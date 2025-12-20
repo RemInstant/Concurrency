@@ -149,6 +149,14 @@ public class ChainableFuture<V> implements Future<V> {
     return thenHandleAsync(handler, false, executor);
   }
 
+  public <U> ChainableFuture<U> thenStronglyComposeAsync(Supplier<? extends Future<U>> supplier) {
+    return thenComposeAsync(v -> supplier.get(), true, executor);
+  }
+
+  public <U> ChainableFuture<U> thenWeaklyComposeAsync(Supplier<? extends Future<U>> supplier) {
+    return thenComposeAsync(v -> supplier.get(), false, executor);
+  }
+
   public <U> ChainableFuture<U> thenStronglyComposeAsync(Function<? super V, ? extends Future<U>> function) {
     return thenComposeAsync(function, true, executor);
   }

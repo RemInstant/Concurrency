@@ -1,15 +1,16 @@
 package org.reminstant.concurrent;
 
+import org.junit.jupiter.api.Test;
 import org.reminstant.concurrent.functions.ThrowingRunnable;
 import org.reminstant.concurrent.functions.ThrowingSupplier;
-import org.testng.Assert;
-import org.testng.annotations.Test;
 
 import java.time.Duration;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-public class ChainableFutureUseCasesTest {
+import static org.assertj.core.api.Assertions.assertThat;
+
+class ChainableFutureUseCasesTest {
 
   @Test
   void testNonCooperativeCancellationWithoutEndAwaiter() throws InterruptedException, TimeoutException {
@@ -45,13 +46,20 @@ public class ChainableFutureUseCasesTest {
     }
 
     // ASSERTION
-    Assert.assertTrue(f.isDone());
-    Assert.assertEquals(f.state(), Future.State.CANCELLED);
-    Assert.assertNull(res);
-    Assert.assertNotNull(exception);
-    Assert.assertEquals(exception.getClass(), ExecutionException.class);
-    Assert.assertEquals(exception.getCause().getClass(), CancellationException.class);
-    Assert.assertFalse(checkFlag.get()); // False value, it's okay
+    assertThat(f.isDone())
+        .isTrue();
+    assertThat(f.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(res)
+        .isNull();
+    assertThat(exception)
+        .isNotNull()
+        .isOfAnyClassIn(ExecutionException.class);
+    assertThat(exception.getCause())
+        .isNotNull()
+        .isOfAnyClassIn(CancellationException.class);
+    assertThat(checkFlag.get())
+        .isFalse(); // False value, it's okay
   }
 
   @Test
@@ -91,13 +99,20 @@ public class ChainableFutureUseCasesTest {
     }
 
     // ASSERTION
-    Assert.assertTrue(f.isDone());
-    Assert.assertEquals(f.state(), Future.State.CANCELLED); // state isn't changed
-    Assert.assertNull(res);
-    Assert.assertNotNull(exception);
-    Assert.assertEquals(exception.getClass(), ExecutionException.class);
-    Assert.assertEquals(exception.getCause().getClass(), CancellationException.class);
-    Assert.assertTrue(checkFlag.get()); // TRUE VALUE! even after cancellation
+    assertThat(f.isDone())
+        .isTrue();
+    assertThat(f.state())
+        .isEqualTo(Future.State.CANCELLED); // state isn't changed
+    assertThat(res)
+        .isNull();
+    assertThat(exception)
+        .isNotNull()
+        .isOfAnyClassIn(ExecutionException.class);
+    assertThat(exception.getCause())
+        .isNotNull()
+        .isOfAnyClassIn(CancellationException.class);
+    assertThat(checkFlag.get())
+        .isTrue(); // TRUE VALUE! even after cancellation
   }
 
   @Test
@@ -142,13 +157,20 @@ public class ChainableFutureUseCasesTest {
     }
 
     // ASSERTION
-    Assert.assertTrue(f.isDone());
-    Assert.assertEquals(f.state(), Future.State.CANCELLED);
-    Assert.assertNull(res);
-    Assert.assertNotNull(exception);
-    Assert.assertEquals(exception.getClass(), ExecutionException.class);
-    Assert.assertEquals(exception.getCause().getClass(), CancellationException.class);
-    Assert.assertFalse(checkFlag.get()); // False value, it's okay
+    assertThat(f.isDone())
+        .isTrue();
+    assertThat(f.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(res)
+        .isNull();
+    assertThat(exception)
+        .isNotNull()
+        .isOfAnyClassIn(ExecutionException.class);
+    assertThat(exception.getCause())
+        .isNotNull()
+        .isOfAnyClassIn(CancellationException.class);
+    assertThat(checkFlag.get())
+        .isFalse(); // False value, it's okay
   }
 
   @Test
@@ -179,9 +201,12 @@ public class ChainableFutureUseCasesTest {
     ChainableFuture.runWeaklyAsync(endAwaiter).waitCompletion(20, TimeUnit.SECONDS);
 
     // ASSERTION
-    Assert.assertTrue(f.isDone());
-    Assert.assertEquals(f.state(), Future.State.CANCELLED);
-    Assert.assertFalse(resource.get());
+    assertThat(f.isDone())
+        .isTrue();
+    assertThat(f.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(resource.get())
+        .isFalse();
   }
 
 

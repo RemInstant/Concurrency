@@ -1,18 +1,18 @@
 package org.reminstant.concurrent;
 
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.reminstant.concurrent.functions.ThrowingFunction;
 import org.reminstant.concurrent.functions.ThrowingSupplier;
-import org.testng.Assert;
-import org.testng.annotations.BeforeClass;
-import org.testng.annotations.BeforeMethod;
-import org.testng.annotations.Test;
 
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.*;
 import java.util.function.Function;
 
-public class ChainableFutureTest {
+import static org.assertj.core.api.Assertions.assertThat;
+
+class ChainableFutureTest {
 
   private Integer startValue;
   private Integer traceValue;
@@ -30,8 +30,8 @@ public class ChainableFutureTest {
   private Function<Integer, Future<Integer>> fastAsyncIncrement;
   private Function<Integer, Future<Integer>> throwAsyncIncrement;
 
-  @BeforeClass
-  void initTestClass() {
+  @BeforeEach
+  void init() {
     startValue = 5;
     runtimeException = new RuntimeException();
 
@@ -73,8 +73,8 @@ public class ChainableFutureTest {
     throwAsyncIncrement = x -> ChainableFuture.supplyStronglyAsync(() -> throwIncrement.apply(x));
   }
 
-  @BeforeMethod
-  void initTest() {
+  @BeforeEach
+  void clearTraceValues() {
     traceValue = null;
     handlerTraceException = null;
   }
@@ -87,9 +87,10 @@ public class ChainableFutureTest {
     int res = f.get(1, TimeUnit.MINUTES);
 
     // ASSERTION
-    Assert.assertTrue(f.isDone());
-    Assert.assertEquals(f.state(), Future.State.SUCCESS);
-    Assert.assertEquals(res, startValue);
+    assertThat(f.isDone())
+        .isTrue();
+    assertThat(f.state()).isEqualTo(Future.State.SUCCESS);
+    assertThat(res).isEqualTo(startValue);
   }
 
   @Test
@@ -98,9 +99,12 @@ public class ChainableFutureTest {
     ChainableFuture<Integer> f = ChainableFuture.supplyStronglyAsync(slowSupplier);
 
     // ASSERTION
-    Assert.assertFalse(f.isDone());
-    Assert.assertEquals(f.state(), Future.State.RUNNING);
-    Assert.assertNull(traceValue);
+    assertThat(f.isDone())
+        .isFalse();
+    assertThat(f.state())
+        .isEqualTo(Future.State.RUNNING);
+    assertThat(traceValue)
+        .isNull();
   }
 
   @Test
@@ -116,12 +120,18 @@ public class ChainableFutureTest {
     }
 
     // ASSERTION
-    Assert.assertTrue(f.isDone());
-    Assert.assertEquals(f.state(), Future.State.FAILED);
-    Assert.assertNull(traceValue);
-    Assert.assertNotNull(exception);
-    Assert.assertEquals(exception.getClass(), ExecutionException.class);
-    Assert.assertEquals(exception.getCause().getClass(), RuntimeException.class);
+    assertThat(f.isDone())
+        .isTrue();
+    assertThat(f.state())
+        .isEqualTo(Future.State.FAILED);
+    assertThat(traceValue)
+        .isNull();
+    assertThat(exception)
+        .isNotNull()
+        .isOfAnyClassIn(ExecutionException.class);
+    assertThat(exception.getCause())
+        .isNotNull()
+        .isOfAnyClassIn(RuntimeException.class);
   }
 
   @Test
@@ -138,12 +148,18 @@ public class ChainableFutureTest {
     }
 
     // ASSERTION
-    Assert.assertTrue(f.isDone());
-    Assert.assertEquals(f.state(), Future.State.CANCELLED);
-    Assert.assertNull(traceValue);
-    Assert.assertNotNull(exception);
-    Assert.assertEquals(exception.getClass(), ExecutionException.class);
-    Assert.assertEquals(exception.getCause().getClass(), CancellationException.class);
+    assertThat(f.isDone())
+        .isTrue();
+    assertThat(f.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(traceValue)
+        .isNull();
+    assertThat(exception)
+        .isNotNull()
+        .isOfAnyClassIn(ExecutionException.class);
+    assertThat(exception.getCause())
+        .isNotNull()
+        .isOfAnyClassIn(CancellationException.class);
   }
 
   @Test
@@ -159,9 +175,12 @@ public class ChainableFutureTest {
     int res = f.get(1, TimeUnit.MINUTES);
 
     // ASSERTION
-    Assert.assertTrue(f.isDone());
-    Assert.assertEquals(f.state(), Future.State.SUCCESS);
-    Assert.assertEquals(res, startValue + 4);
+    assertThat(f.isDone())
+        .isTrue();
+    assertThat(f.state())
+        .isEqualTo(Future.State.SUCCESS);
+    assertThat(res)
+        .isEqualTo(startValue + 4);
   }
 
   @Test
@@ -172,9 +191,12 @@ public class ChainableFutureTest {
         .thenStronglyMapAsync(slowIncrement);
 
     // ASSERTION
-    Assert.assertFalse(f.isDone());
-    Assert.assertEquals(f.state(), Future.State.RUNNING);
-    Assert.assertNull(traceValue);
+    assertThat(f.isDone())
+        .isFalse();
+    assertThat(f.state())
+        .isEqualTo(Future.State.RUNNING);
+    assertThat(traceValue)
+        .isNull();
   }
 
   @Test
@@ -188,9 +210,12 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(f);
 
     // ASSERTION
-    Assert.assertTrue(f.isDone());
-    Assert.assertEquals(f.state(), Future.State.FAILED);
-    Assert.assertEquals(traceValue, startValue + 1);
+    assertThat(f.isDone())
+        .isTrue();
+    assertThat(f.state())
+        .isEqualTo(Future.State.FAILED);
+    assertThat(traceValue)
+        .isEqualTo(startValue + 1);
   }
 
   @Test
@@ -203,11 +228,16 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(head, tail);
 
     // ASSERTION
-    Assert.assertTrue(head.isDone());
-    Assert.assertTrue(tail.isDone());
-    Assert.assertEquals(head.state(), Future.State.CANCELLED);
-    Assert.assertEquals(tail.state(), Future.State.FAILED);
-    Assert.assertNull(traceValue);
+    assertThat(head.isDone())
+        .isTrue();
+    assertThat(tail.isDone())
+        .isTrue();
+    assertThat(head.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(tail.state())
+        .isEqualTo(Future.State.FAILED);
+    assertThat(traceValue)
+        .isNull();
   }
 
   @Test
@@ -221,11 +251,16 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(tail);
 
     // ASSERTION
-    Assert.assertTrue(head.isDone());
-    Assert.assertTrue(tail.isDone());
-    Assert.assertEquals(head.state(), Future.State.SUCCESS);
-    Assert.assertEquals(tail.state(), Future.State.SUCCESS); // cancellation does not propagate downstream
-    Assert.assertEquals(traceValue, startValue + 1);
+    assertThat(head.isDone())
+        .isTrue();
+    assertThat(tail.isDone())
+        .isTrue();
+    assertThat(head.state())
+        .isEqualTo(Future.State.SUCCESS);
+    assertThat(tail.state())
+        .isEqualTo(Future.State.SUCCESS); // cancellation does not propagate downstream
+    assertThat(traceValue)
+        .isEqualTo(startValue + 1);
   }
 
   @Test
@@ -238,11 +273,16 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(head, tail);
 
     // ASSERTION
-    Assert.assertTrue(head.isDone());
-    Assert.assertTrue(tail.isDone());
-    Assert.assertEquals(head.state(), Future.State.SUCCESS);
-    Assert.assertEquals(tail.state(), Future.State.CANCELLED);
-    Assert.assertEquals(traceValue, startValue);
+    assertThat(head.isDone())
+        .isTrue();
+    assertThat(tail.isDone())
+        .isTrue();
+    assertThat(head.state())
+        .isEqualTo(Future.State.SUCCESS);
+    assertThat(tail.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(traceValue)
+        .isEqualTo(startValue);
   }
 
   @Test
@@ -255,11 +295,16 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(head, tail);
 
     // ASSERTION
-    Assert.assertTrue(head.isDone());
-    Assert.assertTrue(tail.isDone());
-    Assert.assertEquals(head.state(), Future.State.CANCELLED);
-    Assert.assertEquals(tail.state(), Future.State.CANCELLED);
-    Assert.assertNull(traceValue);
+    assertThat(head.isDone())
+        .isTrue();
+    assertThat(tail.isDone())
+        .isTrue();
+    assertThat(head.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(tail.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(traceValue)
+        .isNull();
   }
 
   @Test
@@ -275,15 +320,24 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(head, child1, child2, child3);
 
     // ASSERTION
-    Assert.assertTrue(head.isDone());
-    Assert.assertTrue(child1.isDone());
-    Assert.assertTrue(child2.isDone());
-    Assert.assertTrue(child3.isDone());
-    Assert.assertEquals(head.state(), Future.State.SUCCESS);
-    Assert.assertEquals(child1.state(), Future.State.CANCELLED);
-    Assert.assertEquals(child2.state(), Future.State.CANCELLED);
-    Assert.assertEquals(child3.state(), Future.State.SUCCESS);
-    Assert.assertEquals(traceValue, startValue + 1);
+    assertThat(head.isDone())
+        .isTrue();
+    assertThat(child1.isDone())
+        .isTrue();
+    assertThat(child2.isDone())
+        .isTrue();
+    assertThat(child3.isDone())
+        .isTrue();
+    assertThat(head.state())
+        .isEqualTo(Future.State.SUCCESS);
+    assertThat(child1.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(child2.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(child3.state())
+        .isEqualTo(Future.State.SUCCESS);
+    assertThat(traceValue)
+        .isEqualTo(startValue + 1);
   }
 
   @Test
@@ -300,15 +354,24 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(head, child1, child2, child3);
 
     // ASSERTION
-    Assert.assertTrue(head.isDone());
-    Assert.assertTrue(child1.isDone());
-    Assert.assertTrue(child2.isDone());
-    Assert.assertTrue(child3.isDone());
-    Assert.assertEquals(head.state(), Future.State.CANCELLED);
-    Assert.assertEquals(child1.state(), Future.State.CANCELLED);
-    Assert.assertEquals(child2.state(), Future.State.CANCELLED);
-    Assert.assertEquals(child3.state(), Future.State.CANCELLED);
-    Assert.assertNull(traceValue);
+    assertThat(head.isDone())
+        .isTrue();
+    assertThat(child1.isDone())
+        .isTrue();
+    assertThat(child2.isDone())
+        .isTrue();
+    assertThat(child3.isDone())
+        .isTrue();
+    assertThat(head.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(child1.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(child2.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(child3.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(traceValue)
+        .isNull();
   }
 
 
@@ -322,9 +385,12 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(f);
 
     // ASSERTION
-    Assert.assertTrue(f.isDone());
-    Assert.assertEquals(f.state(), Future.State.SUCCESS);
-    Assert.assertNull(handlerTraceException);
+    assertThat(f.isDone())
+        .isTrue();
+    assertThat(f.state())
+        .isEqualTo(Future.State.SUCCESS);
+    assertThat(handlerTraceException)
+        .isNull();
   }
 
   @Test
@@ -335,9 +401,12 @@ public class ChainableFutureTest {
         .thenStronglyHandleAsync(handler);
 
     // ASSERTION
-    Assert.assertFalse(f.isDone());
-    Assert.assertEquals(f.state(), Future.State.RUNNING);
-    Assert.assertNull(handlerTraceException);
+    assertThat(f.isDone())
+        .isFalse();
+    assertThat(f.state())
+        .isEqualTo(Future.State.RUNNING);
+    assertThat(handlerTraceException)
+        .isNull();
   }
 
   @Test
@@ -350,11 +419,13 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(f);
 
     // ASSERTION
-    Assert.assertTrue(f.isDone());
-    Assert.assertEquals(f.state(), Future.State.SUCCESS); // Proper handling of failed task means success
-    Assert.assertNotNull(handlerTraceException);
-    // Handles inner exception to previous chain link
-    Assert.assertEquals(handlerTraceException, runtimeException);
+    assertThat(f.isDone())
+        .isTrue();
+    assertThat(f.state())
+        .isEqualTo(Future.State.SUCCESS); // Proper handling of failed task means success
+    assertThat(handlerTraceException)
+        .isNotNull()
+        .isEqualTo(runtimeException); // Handles inner exception to previous chain link
   }
 
   @Test
@@ -367,12 +438,17 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(head, tail);
 
     // ASSERTION
-    Assert.assertTrue(head.isDone());
-    Assert.assertTrue(tail.isDone());
-    Assert.assertEquals(head.state(), Future.State.CANCELLED);
-    Assert.assertEquals(tail.state(), Future.State.SUCCESS);
-    Assert.assertNotNull(handlerTraceException);
-    Assert.assertEquals(handlerTraceException.getClass(), CancellationException.class);
+    assertThat(head.isDone())
+        .isTrue();
+    assertThat(tail.isDone())
+        .isTrue();
+    assertThat(head.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(tail.state())
+        .isEqualTo(Future.State.SUCCESS);
+    assertThat(handlerTraceException)
+        .isNotNull()
+        .isOfAnyClassIn(CancellationException.class);
   }
 
   @Test
@@ -386,11 +462,16 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(tail);
 
     // ASSERTION
-    Assert.assertTrue(head.isDone());
-    Assert.assertTrue(tail.isDone());
-    Assert.assertEquals(head.state(), Future.State.SUCCESS);
-    Assert.assertEquals(tail.state(), Future.State.SUCCESS); // cancellation does not propagate downstream
-    Assert.assertNull(handlerTraceException);
+    assertThat(head.isDone())
+        .isTrue();
+    assertThat(tail.isDone())
+        .isTrue();
+    assertThat(head.state())
+        .isEqualTo(Future.State.SUCCESS);
+    assertThat(tail.state())
+        .isEqualTo(Future.State.SUCCESS); // cancellation does not propagate downstream
+    assertThat(handlerTraceException)
+        .isNull();
   }
 
   @Test
@@ -403,11 +484,16 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(head, tail);
 
     // ASSERTION
-    Assert.assertTrue(head.isDone());
-    Assert.assertTrue(tail.isDone());
-    Assert.assertEquals(head.state(), Future.State.SUCCESS);
-    Assert.assertEquals(tail.state(), Future.State.CANCELLED);
-    Assert.assertNull(handlerTraceException);
+    assertThat(head.isDone())
+        .isTrue();
+    assertThat(tail.isDone())
+        .isTrue();
+    assertThat(head.state())
+        .isEqualTo(Future.State.SUCCESS);
+    assertThat(tail.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(handlerTraceException)
+        .isNull();
   }
 
   @Test
@@ -420,11 +506,16 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(head, tail);
 
     // ASSERTION
-    Assert.assertTrue(head.isDone());
-    Assert.assertTrue(tail.isDone());
-    Assert.assertEquals(head.state(), Future.State.CANCELLED);
-    Assert.assertEquals(tail.state(), Future.State.CANCELLED);
-    Assert.assertNull(handlerTraceException);
+    assertThat(head.isDone())
+        .isTrue();
+    assertThat(tail.isDone())
+        .isTrue();
+    assertThat(head.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(tail.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(handlerTraceException)
+        .isNull();
   }
 
   @Test
@@ -440,14 +531,22 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(head, child1, child2, child3);
 
     // ASSERTION
-    Assert.assertTrue(head.isDone());
-    Assert.assertTrue(child1.isDone());
-    Assert.assertTrue(child2.isDone());
-    Assert.assertTrue(child3.isDone());
-    Assert.assertEquals(head.state(), Future.State.SUCCESS);
-    Assert.assertEquals(child1.state(), Future.State.CANCELLED);
-    Assert.assertEquals(child2.state(), Future.State.CANCELLED);
-    Assert.assertEquals(child3.state(), Future.State.SUCCESS);
+    assertThat(head.isDone())
+        .isTrue();
+    assertThat(child1.isDone())
+        .isTrue();
+    assertThat(child2.isDone())
+        .isTrue();
+    assertThat(child3.isDone())
+        .isTrue();
+    assertThat(head.state())
+        .isEqualTo(Future.State.SUCCESS);
+    assertThat(child1.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(child2.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(child3.state())
+        .isEqualTo(Future.State.SUCCESS);
   }
 
   @Test
@@ -464,14 +563,22 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(head, child1, child2, child3);
 
     // ASSERTION
-    Assert.assertTrue(head.isDone());
-    Assert.assertTrue(child1.isDone());
-    Assert.assertTrue(child2.isDone());
-    Assert.assertTrue(child3.isDone());
-    Assert.assertEquals(head.state(), Future.State.CANCELLED);
-    Assert.assertEquals(child1.state(), Future.State.CANCELLED);
-    Assert.assertEquals(child2.state(), Future.State.CANCELLED);
-    Assert.assertEquals(child3.state(), Future.State.CANCELLED);
+    assertThat(head.isDone())
+        .isTrue();
+    assertThat(child1.isDone())
+        .isTrue();
+    assertThat(child2.isDone())
+        .isTrue();
+    assertThat(child3.isDone())
+        .isTrue();
+    assertThat(head.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(child1.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(child2.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(child3.state())
+        .isEqualTo(Future.State.CANCELLED);
   }
 
   @Test
@@ -485,20 +592,25 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(head, tail);
 
     // ASSERTION
-    Assert.assertTrue(head.isDone());
-    Assert.assertTrue(tail.isDone());
-    Assert.assertEquals(head.state(), Future.State.FAILED);
-    Assert.assertEquals(tail.state(), Future.State.SUCCESS);
+    assertThat(head.isDone())
+        .isTrue();
+    assertThat(tail.isDone())
+        .isTrue();
+    assertThat(head.state())
+        .isEqualTo(Future.State.FAILED);
+    assertThat(tail.state())
+        .isEqualTo(Future.State.SUCCESS);
 
     Throwable exception1 = handlerTraceException;
-    Assert.assertNotNull(exception1);
-    Assert.assertEquals(exception1.getClass(), ChainExecutionException.class);
-    Assert.assertEquals(exception1.getMessage(),
-        ChainExecutionException.FAILURE_TEMPLATE.formatted(runtimeException));
+    assertThat(exception1)
+        .isNotNull()
+        .isOfAnyClassIn(ChainExecutionException.class)
+        .hasMessage(ChainExecutionException.FAILURE_TEMPLATE.formatted(runtimeException));
 
     Throwable exception2 = exception1.getCause();
-    Assert.assertNotNull(exception2);
-    Assert.assertEquals(exception2.getClass(), RuntimeException.class);
+    assertThat(exception2)
+        .isNotNull()
+        .isOfAnyClassIn(RuntimeException.class);
   }
 
   @Test
@@ -513,19 +625,25 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(head, tail);
 
     // ASSERTION
-    Assert.assertTrue(head.isDone());
-    Assert.assertTrue(tail.isDone());
-    Assert.assertEquals(head.state(), Future.State.CANCELLED);
-    Assert.assertEquals(tail.state(), Future.State.SUCCESS);
+    assertThat(head.isDone())
+        .isTrue();
+    assertThat(tail.isDone())
+        .isTrue();
+    assertThat(head.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(tail.state())
+        .isEqualTo(Future.State.SUCCESS);
 
     Throwable exception1 = handlerTraceException;
-    Assert.assertNotNull(exception1);
-    Assert.assertEquals(exception1.getClass(), ChainExecutionException.class);
-    Assert.assertEquals(exception1.getMessage(), ChainExecutionException.CANCELLATION);
+    assertThat(exception1)
+        .isNotNull()
+        .isOfAnyClassIn(ChainExecutionException.class)
+        .hasMessage(ChainExecutionException.CANCELLATION);
 
     Throwable exception2 = exception1.getCause();
-    Assert.assertNotNull(exception2);
-    Assert.assertEquals(exception2.getClass(), CancellationException.class);
+    assertThat(exception2)
+        .isNotNull()
+        .isOfAnyClassIn(CancellationException.class);
   }
 
   @Test
@@ -541,30 +659,37 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(head, tail);
 
     // ASSERTION
-    Assert.assertTrue(head.isDone());
-    Assert.assertTrue(tail.isDone());
-    Assert.assertEquals(head.state(), Future.State.FAILED);
-    Assert.assertEquals(tail.state(), Future.State.SUCCESS);
+    assertThat(head.isDone())
+        .isTrue();
+    assertThat(tail.isDone())
+        .isTrue();
+    assertThat(head.state())
+        .isEqualTo(Future.State.FAILED);
+    assertThat(tail.state())
+        .isEqualTo(Future.State.SUCCESS);
 
     Throwable exception1 = handlerTraceException;
-    Assert.assertNotNull(exception1);
-    Assert.assertEquals(exception1.getClass(), ChainExecutionException.class);
-    Assert.assertEquals(exception1.getMessage(), ChainExecutionException.PARENT_FAILURE);
+    assertThat(exception1)
+        .isNotNull()
+        .isOfAnyClassIn(ChainExecutionException.class)
+        .hasMessage(ChainExecutionException.PARENT_FAILURE);
 
     Throwable exception2 = exception1.getCause();
-    Assert.assertNotNull(exception2);
-    Assert.assertEquals(exception2.getClass(), ChainExecutionException.class);
-    Assert.assertEquals(exception2.getMessage(), ChainExecutionException.PARENT_FAILURE);
+    assertThat(exception2)
+        .isNotNull()
+        .isOfAnyClassIn(ChainExecutionException.class)
+        .hasMessage(ChainExecutionException.PARENT_FAILURE);
 
     Throwable exception3 = exception2.getCause();
-    Assert.assertNotNull(exception3);
-    Assert.assertEquals(exception3.getClass(), ChainExecutionException.class);
-    Assert.assertEquals(exception3.getMessage(),
-        ChainExecutionException.FAILURE_TEMPLATE.formatted(runtimeException));
+    assertThat(exception3)
+        .isNotNull()
+        .isOfAnyClassIn(ChainExecutionException.class)
+        .hasMessage(ChainExecutionException.FAILURE_TEMPLATE.formatted(runtimeException));
 
     Throwable exception4 = exception3.getCause();
-    Assert.assertNotNull(exception4);
-    Assert.assertEquals(exception4.getClass(), RuntimeException.class);
+    assertThat(exception4)
+        .isNotNull()
+        .isOfAnyClassIn(RuntimeException.class);
   }
 
   @Test
@@ -581,29 +706,37 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(head, tail);
 
     // ASSERTION
-    Assert.assertTrue(head.isDone());
-    Assert.assertTrue(tail.isDone());
-    Assert.assertEquals(head.state(), Future.State.CANCELLED);
-    Assert.assertEquals(tail.state(), Future.State.SUCCESS);
+    assertThat(head.isDone())
+        .isTrue();
+    assertThat(tail.isDone())
+        .isTrue();
+    assertThat(head.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(tail.state())
+        .isEqualTo(Future.State.SUCCESS);
 
     Throwable exception1 = handlerTraceException;
-    Assert.assertNotNull(exception1);
-    Assert.assertEquals(exception1.getClass(), ChainExecutionException.class);
-    Assert.assertEquals(exception1.getMessage(), ChainExecutionException.PARENT_FAILURE);
+    assertThat(exception1)
+        .isNotNull()
+        .isOfAnyClassIn(ChainExecutionException.class)
+        .hasMessage(ChainExecutionException.PARENT_FAILURE);
 
     Throwable exception2 = exception1.getCause();
-    Assert.assertNotNull(exception2);
-    Assert.assertEquals(exception2.getClass(), ChainExecutionException.class);
-    Assert.assertEquals(exception2.getMessage(), ChainExecutionException.PARENT_FAILURE);
+    assertThat(exception2)
+        .isNotNull()
+        .isOfAnyClassIn(ChainExecutionException.class)
+        .hasMessage(ChainExecutionException.PARENT_FAILURE);
 
     Throwable exception3 = exception2.getCause();
-    Assert.assertNotNull(exception3);
-    Assert.assertEquals(exception3.getClass(), ChainExecutionException.class);
-    Assert.assertEquals(exception3.getMessage(), ChainExecutionException.CANCELLATION);
+    assertThat(exception3)
+        .isNotNull()
+        .isOfAnyClassIn(ChainExecutionException.class)
+        .hasMessage(ChainExecutionException.CANCELLATION);
 
     Throwable exception4 = exception3.getCause();
-    Assert.assertNotNull(exception4);
-    Assert.assertEquals(exception4.getClass(), CancellationException.class);
+    assertThat(exception4)
+        .isNotNull()
+        .isOfAnyClassIn(CancellationException.class);
   }
 
 
@@ -620,9 +753,12 @@ public class ChainableFutureTest {
     int res = f.get(1, TimeUnit.MINUTES);
 
     // ASSERTION
-    Assert.assertTrue(f.isDone());
-    Assert.assertEquals(f.state(), Future.State.SUCCESS);
-    Assert.assertEquals(res, startValue + 4);
+    assertThat(f.isDone())
+        .isTrue();
+    assertThat(f.state())
+        .isEqualTo(Future.State.SUCCESS);
+    assertThat(res)
+        .isEqualTo(startValue + 4);
   }
 
   @Test
@@ -633,9 +769,12 @@ public class ChainableFutureTest {
         .thenStronglyComposeAsync(slowAsyncIncrement);
 
     // ASSERTION
-    Assert.assertFalse(f.isDone());
-    Assert.assertEquals(f.state(), Future.State.RUNNING);
-    Assert.assertNull(traceValue);
+    assertThat(f.isDone())
+        .isFalse();
+    assertThat(f.state())
+        .isEqualTo(Future.State.RUNNING);
+    assertThat(traceValue)
+        .isNull();
   }
 
   @Test
@@ -649,9 +788,12 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(f);
 
     // ASSERTION
-    Assert.assertTrue(f.isDone());
-    Assert.assertEquals(f.state(), Future.State.FAILED);
-    Assert.assertEquals(traceValue, startValue + 1);
+    assertThat(f.isDone())
+        .isTrue();
+    assertThat(f.state())
+        .isEqualTo(Future.State.FAILED);
+    assertThat(traceValue)
+        .isEqualTo(startValue + 1);
   }
 
   @Test
@@ -664,11 +806,16 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(head, tail);
 
     // ASSERTION
-    Assert.assertTrue(head.isDone());
-    Assert.assertTrue(tail.isDone());
-    Assert.assertEquals(head.state(), Future.State.CANCELLED);
-    Assert.assertEquals(tail.state(), Future.State.FAILED);
-    Assert.assertNull(traceValue);
+    assertThat(head.isDone())
+        .isTrue();
+    assertThat(tail.isDone())
+        .isTrue();
+    assertThat(head.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(tail.state())
+        .isEqualTo(Future.State.FAILED);
+    assertThat(traceValue)
+        .isNull();
   }
 
   @Test
@@ -682,11 +829,16 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(tail);
 
     // ASSERTION
-    Assert.assertTrue(head.isDone());
-    Assert.assertTrue(tail.isDone());
-    Assert.assertEquals(head.state(), Future.State.SUCCESS);
-    Assert.assertEquals(tail.state(), Future.State.SUCCESS); // cancellation does not propagate downstream
-    Assert.assertEquals(traceValue, startValue + 1);
+    assertThat(head.isDone())
+        .isTrue();
+    assertThat(tail.isDone())
+        .isTrue();
+    assertThat(head.state())
+        .isEqualTo(Future.State.SUCCESS);
+    assertThat(tail.state())
+        .isEqualTo(Future.State.SUCCESS); // cancellation does not propagate downstream
+    assertThat(traceValue)
+        .isEqualTo(startValue + 1);
   }
 
   @Test
@@ -699,11 +851,16 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(head, tail);
 
     // ASSERTION
-    Assert.assertTrue(head.isDone());
-    Assert.assertTrue(tail.isDone());
-    Assert.assertEquals(head.state(), Future.State.SUCCESS);
-    Assert.assertEquals(tail.state(), Future.State.CANCELLED);
-    Assert.assertEquals(traceValue, startValue);
+    assertThat(head.isDone())
+        .isTrue();
+    assertThat(tail.isDone())
+        .isTrue();
+    assertThat(head.state())
+        .isEqualTo(Future.State.SUCCESS);
+    assertThat(tail.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(traceValue)
+        .isEqualTo(startValue);
   }
 
   @Test
@@ -716,11 +873,16 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(head, tail);
 
     // ASSERTION
-    Assert.assertTrue(head.isDone());
-    Assert.assertTrue(tail.isDone());
-    Assert.assertEquals(head.state(), Future.State.CANCELLED);
-    Assert.assertEquals(tail.state(), Future.State.CANCELLED);
-    Assert.assertNull(traceValue);
+    assertThat(head.isDone())
+        .isTrue();
+    assertThat(tail.isDone())
+        .isTrue();
+    assertThat(head.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(tail.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(traceValue)
+        .isNull();
   }
 
   @Test
@@ -736,15 +898,24 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(head, child1, child2, child3);
 
     // ASSERTION
-    Assert.assertTrue(head.isDone());
-    Assert.assertTrue(child1.isDone());
-    Assert.assertTrue(child2.isDone());
-    Assert.assertTrue(child3.isDone());
-    Assert.assertEquals(head.state(), Future.State.SUCCESS);
-    Assert.assertEquals(child1.state(), Future.State.CANCELLED);
-    Assert.assertEquals(child2.state(), Future.State.CANCELLED);
-    Assert.assertEquals(child3.state(), Future.State.SUCCESS);
-    Assert.assertEquals(traceValue, startValue + 1);
+    assertThat(head.isDone())
+        .isTrue();
+    assertThat(child1.isDone())
+        .isTrue();
+    assertThat(child2.isDone())
+        .isTrue();
+    assertThat(child3.isDone())
+        .isTrue();
+    assertThat(head.state())
+        .isEqualTo(Future.State.SUCCESS);
+    assertThat(child1.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(child2.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(child3.state())
+        .isEqualTo(Future.State.SUCCESS);
+    assertThat(traceValue)
+        .isEqualTo(startValue + 1);
   }
 
   @Test
@@ -761,15 +932,24 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(head, child1, child2, child3);
 
     // ASSERTION
-    Assert.assertTrue(head.isDone());
-    Assert.assertTrue(child1.isDone());
-    Assert.assertTrue(child2.isDone());
-    Assert.assertTrue(child3.isDone());
-    Assert.assertEquals(head.state(), Future.State.CANCELLED);
-    Assert.assertEquals(child1.state(), Future.State.CANCELLED);
-    Assert.assertEquals(child2.state(), Future.State.CANCELLED);
-    Assert.assertEquals(child3.state(), Future.State.CANCELLED);
-    Assert.assertNull(traceValue);
+    assertThat(head.isDone())
+        .isTrue();
+    assertThat(child1.isDone())
+        .isTrue();
+    assertThat(child2.isDone())
+        .isTrue();
+    assertThat(child3.isDone())
+        .isTrue();
+    assertThat(head.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(child1.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(child2.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(child3.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(traceValue)
+        .isNull();
   }
 
 
@@ -784,12 +964,18 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(collector);
 
     // ASSERTION
-    Assert.assertTrue(parent1.isDone());
-    Assert.assertTrue(parent2.isDone());
-    Assert.assertTrue(parent3.isDone());
-    Assert.assertTrue(collector.isDone());
-    Assert.assertEquals(collector.state(), Future.State.SUCCESS);
-    Assert.assertEquals(traceValue, startValue);
+    assertThat(parent1.isDone())
+        .isTrue();
+    assertThat(parent2.isDone())
+        .isTrue();
+    assertThat(parent3.isDone())
+        .isTrue();
+    assertThat(collector.isDone())
+        .isTrue();
+    assertThat(collector.state())
+        .isEqualTo(Future.State.SUCCESS);
+    assertThat(traceValue)
+        .isEqualTo(startValue);
   }
 
   @Test
@@ -801,12 +987,18 @@ public class ChainableFutureTest {
     ChainableFuture<Void> collector = ChainableFuture.awaitAllStronglyAsync(List.of(parent1, parent2, parent3));
 
     // ASSERTION
-    Assert.assertFalse(parent1.isDone());
-    Assert.assertFalse(parent2.isDone());
-    Assert.assertFalse(parent3.isDone());
-    Assert.assertFalse(collector.isDone());
-    Assert.assertEquals(collector.state(), Future.State.RUNNING);
-    Assert.assertNull(traceValue);
+    assertThat(parent1.isDone())
+        .isFalse();
+    assertThat(parent2.isDone())
+        .isFalse();
+    assertThat(parent3.isDone())
+        .isFalse();
+    assertThat(collector.isDone())
+        .isFalse();
+    assertThat(collector.state())
+        .isEqualTo(Future.State.RUNNING);
+    assertThat(traceValue)
+        .isNull();
   }
 
   @Test
@@ -820,15 +1012,24 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(collector);
 
     // ASSERTION
-    Assert.assertTrue(parent1.isDone());
-    Assert.assertTrue(parent2.isDone());
-    Assert.assertTrue(parent3.isDone());
-    Assert.assertTrue(collector.isDone());
-    Assert.assertEquals(parent1.state(), Future.State.SUCCESS);
-    Assert.assertEquals(parent2.state(), Future.State.SUCCESS);
-    Assert.assertEquals(parent3.state(), Future.State.FAILED);
-    Assert.assertEquals(collector.state(), Future.State.SUCCESS);
-    Assert.assertEquals(traceValue, startValue);
+    assertThat(parent1.isDone())
+        .isTrue();
+    assertThat(parent2.isDone())
+        .isTrue();
+    assertThat(parent3.isDone())
+        .isTrue();
+    assertThat(collector.isDone())
+        .isTrue();
+    assertThat(parent1.state())
+        .isEqualTo(Future.State.SUCCESS);
+    assertThat(parent2.state())
+        .isEqualTo(Future.State.SUCCESS);
+    assertThat(parent3.state())
+        .isEqualTo(Future.State.FAILED);
+    assertThat(collector.state())
+        .isEqualTo(Future.State.SUCCESS);
+    assertThat(traceValue)
+        .isEqualTo(startValue);
   }
 
   @Test
@@ -844,15 +1045,24 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(collector);
 
     // ASSERTION
-    Assert.assertTrue(parent1.isDone());
-    Assert.assertTrue(parent2.isDone());
-    Assert.assertTrue(parent3.isDone());
-    Assert.assertTrue(collector.isDone());
-    Assert.assertEquals(parent1.state(), Future.State.CANCELLED);
-    Assert.assertEquals(parent2.state(), Future.State.CANCELLED);
-    Assert.assertEquals(parent3.state(), Future.State.SUCCESS);
-    Assert.assertEquals(collector.state(), Future.State.SUCCESS);
-    Assert.assertEquals(traceValue, startValue);
+    assertThat(parent1.isDone())
+        .isTrue();
+    assertThat(parent2.isDone())
+        .isTrue();
+    assertThat(parent3.isDone())
+        .isTrue();
+    assertThat(collector.isDone())
+        .isTrue();
+    assertThat(parent1.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(parent2.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(parent3.state())
+        .isEqualTo(Future.State.SUCCESS);
+    assertThat(collector.state())
+        .isEqualTo(Future.State.SUCCESS);
+    assertThat(traceValue)
+        .isEqualTo(startValue);
   }
 
   @Test
@@ -869,15 +1079,24 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(collector);
 
     // ASSERTION
-    Assert.assertTrue(parent1.isDone());
-    Assert.assertTrue(parent2.isDone());
-    Assert.assertTrue(parent3.isDone());
-    Assert.assertTrue(collector.isDone());
-    Assert.assertEquals(parent1.state(), Future.State.CANCELLED);
-    Assert.assertEquals(parent2.state(), Future.State.CANCELLED);
-    Assert.assertEquals(parent3.state(), Future.State.CANCELLED);
-    Assert.assertEquals(collector.state(), Future.State.SUCCESS);
-    Assert.assertNull(traceValue);
+    assertThat(parent1.isDone())
+        .isTrue();
+    assertThat(parent2.isDone())
+        .isTrue();
+    assertThat(parent3.isDone())
+        .isTrue();
+    assertThat(collector.isDone())
+        .isTrue();
+    assertThat(parent1.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(parent2.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(parent3.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(collector.state())
+        .isEqualTo(Future.State.SUCCESS);
+    assertThat(traceValue)
+        .isNull();
   }
 
   @Test
@@ -892,15 +1111,24 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(collector);
 
     // ASSERTION
-    Assert.assertFalse(parent1.isDone());
-    Assert.assertFalse(parent2.isDone());
-    Assert.assertFalse(parent3.isDone());
-    Assert.assertTrue(collector.isDone());
-    Assert.assertEquals(parent1.state(), Future.State.RUNNING);
-    Assert.assertEquals(parent2.state(), Future.State.RUNNING);
-    Assert.assertEquals(parent3.state(), Future.State.RUNNING);
-    Assert.assertEquals(collector.state(), Future.State.CANCELLED);
-    Assert.assertNull(traceValue);
+    assertThat(parent1.isDone())
+        .isFalse();
+    assertThat(parent2.isDone())
+        .isFalse();
+    assertThat(parent3.isDone())
+        .isFalse();
+    assertThat(collector.isDone())
+        .isTrue();
+    assertThat(parent1.state())
+        .isEqualTo(Future.State.RUNNING);
+    assertThat(parent2.state())
+        .isEqualTo(Future.State.RUNNING);
+    assertThat(parent3.state())
+        .isEqualTo(Future.State.RUNNING);
+    assertThat(collector.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(traceValue)
+        .isNull();
   }
 
   @Test
@@ -915,15 +1143,24 @@ public class ChainableFutureTest {
     uncheckedWaitForTaskCompletion(collector);
 
     // ASSERTION
-    Assert.assertTrue(parent1.isDone());
-    Assert.assertTrue(parent2.isDone());
-    Assert.assertTrue(parent3.isDone());
-    Assert.assertTrue(collector.isDone());
-    Assert.assertEquals(parent1.state(), Future.State.CANCELLED);
-    Assert.assertEquals(parent2.state(), Future.State.CANCELLED);
-    Assert.assertEquals(parent3.state(), Future.State.CANCELLED);
-    Assert.assertEquals(collector.state(), Future.State.CANCELLED);
-    Assert.assertNull(traceValue);
+    assertThat(parent1.isDone())
+        .isTrue();
+    assertThat(parent2.isDone())
+        .isTrue();
+    assertThat(parent3.isDone())
+        .isTrue();
+    assertThat(collector.isDone())
+        .isTrue();
+    assertThat(parent1.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(parent2.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(parent3.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(collector.state())
+        .isEqualTo(Future.State.CANCELLED);
+    assertThat(traceValue)
+        .isNull();
   }
 
 
@@ -940,8 +1177,10 @@ public class ChainableFutureTest {
 //    List<Integer> res = collector.get(1, TimeUnit.MINUTES);
 //
 //    // ASSERTION
-//    Assert.assertTrue(collector.isDone());
-//    Assert.assertEquals(collector.state(), Future.State.SUCCESS);
+//    assertThat(collector.isDone())
+//        .isTrue();
+//    assertThat(collector.state())
+//        .isEqualTo(Future.State.SUCCESS);
 //    Assert.assertEquals(res, List.of(startValue, startValue, startValue));
 //  }
 //
@@ -955,8 +1194,10 @@ public class ChainableFutureTest {
 //        .collectStronglyAsync(List.of(parent1, parent2, parent3));
 //
 //    // ASSERTION
-//    Assert.assertFalse(collector.isDone());
-//    Assert.assertEquals(collector.state(), Future.State.RUNNING);
+//    assertThat(collector.isDone())
+//        .isFalse();
+//    assertThat(collector.state())
+//        .isEqualTo(Future.State.RUNNING);
 //  }
 //
 //  @Test
@@ -971,9 +1212,11 @@ public class ChainableFutureTest {
 //    uncheckedWaitForTaskCompletion(collector);
 //
 //    // ASSERTION
-//    Assert.assertTrue(collector.isDone());
+//    assertThat(collector.isDone())
+//        .isTrue();
 //    Assert.assertEquals(collector.state(), Future.State.FAILED);
-//    Assert.assertEquals(traceValue, startValue);
+//    assertThat(traceValue)
+//        .isEqualTo(startValue);
 //  }
 //
 //  @Test
@@ -986,11 +1229,16 @@ public class ChainableFutureTest {
 //    uncheckedWaitForTaskCompletion(head, tail);
 //
 //    // ASSERTION
-//    Assert.assertTrue(head.isDone());
-//    Assert.assertTrue(tail.isDone());
-//    Assert.assertEquals(head.state(), Future.State.CANCELLED);
-//    Assert.assertEquals(tail.state(), Future.State.FAILED);
-//    Assert.assertNull(traceValue);
+//    assertThat(head.isDone())
+//        .isTrue();
+//    assertThat(tail.isDone())
+//        .isTrue();
+//    assertThat(head.state())
+//        .isEqualTo(Future.State.CANCELLED);
+//    assertThat(tail.state())
+//        .isEqualTo(Future.State.FAILED);
+//    assertThat(traceValue)
+//        .isNull();
 //  }
 
 
@@ -1007,7 +1255,7 @@ public class ChainableFutureTest {
     for (var future : futures) {
       try {
         future.waitCompletion(1, TimeUnit.MINUTES);
-      } catch (Throwable ex) { } // NOSONAR
+      } catch (Throwable ignored) { } // NOSONAR
     }
   }
 }
